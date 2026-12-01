@@ -51,7 +51,7 @@ Documentação da API: <http://localhost:8000/docs>.
 
 1. Autenticação JWT e perfis `ADMIN`, `PORTEIRO` e `MORADOR` (`POST /api/v1/auth/login`).
 2. Cadastro de usuários protegido por perfil (`POST /api/v1/users`) e consulta do perfil atual (`GET /api/v1/users/me`).
-3. Regras de horário por dia da semana e ponto de acesso.
+3. Regras de horário por dia da semana e ponto de acesso (`PUT /api/v1/access-rules/{user_id}`).
 4. Simulação de passagem com registro imutável do resultado.
 5. Evento `access_attempt.created` para o painel ao vivo.
 6. Porta para notificações push, com Firebase como adaptador posterior.
