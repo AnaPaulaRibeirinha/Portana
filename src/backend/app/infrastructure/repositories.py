@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.application.ports import AccessAttempt, AccessAttemptRepository, SubjectRepository
@@ -51,3 +51,11 @@ class SqlAlchemyAccessAttemptRepository(AccessAttemptRepository):
         self._session.add(record)
         self._session.commit()
         return attempt
+
+    def list_recent(self, limit: int = 50) -> list[AccessAttemptModel]:
+        statement = (
+            select(AccessAttemptModel)
+            .order_by(desc(AccessAttemptModel.occurred_at), desc(AccessAttemptModel.id))
+            .limit(limit)
+        )
+        return list(self._session.scalars(statement))
