@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from app.domain.access import AccessDecision, AccessSubject
+from app.domain.access import AccessDecision, AccessSubject, DenialReason
 
 
 @dataclass(frozen=True)
@@ -11,6 +11,11 @@ class AccessAttempt:
     access_point: str
     occurred_at: datetime
     decision: AccessDecision
+    denial_reason: DenialReason = DenialReason.NONE
+
+    @property
+    def authorized_access(self) -> bool:
+        return self.decision is AccessDecision.ALLOWED
 
 
 class SubjectRepository(Protocol):

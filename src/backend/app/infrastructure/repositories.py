@@ -47,6 +47,7 @@ class SqlAlchemyAccessAttemptRepository(AccessAttemptRepository):
             access_point=attempt.access_point,
             occurred_at=attempt.occurred_at,
             decision=attempt.decision.value,
+            denial_reason=attempt.denial_reason.value,
         )
         self._session.add(record)
         self._session.commit()

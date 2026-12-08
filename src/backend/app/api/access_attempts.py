@@ -25,6 +25,8 @@ class AccessAttemptResponse(BaseModel):
     access_point: str
     occurred_at: datetime
     decision: str
+    authorized_access: bool
+    denial_reason: str
 
 
 @router.get(

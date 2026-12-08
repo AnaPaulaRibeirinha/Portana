@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -40,6 +40,25 @@ def init_db(database_engine: Engine = engine) -> None:
     from app.infrastructure import models  # noqa: F401
 
     Base.metadata.create_all(bind=database_engine)
+    _ensure_access_attempt_reason_column(database_engine)
+
+
+def _ensure_access_attempt_reason_column(database_engine: Engine) -> None:
+    """Completa a tabela do MVP sem apagar tentativas existentes."""
+
+    inspector = inspect(database_engine)
+    if "access_attempts" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("access_attempts")}
+    if "denial_reason" in columns:
+        return
+    with database_engine.begin() as connection:
+        connection.execute(
+            text(
+                "ALTER TABLE access_attempts "
+                "ADD COLUMN denial_reason VARCHAR(60) NOT NULL DEFAULT 'none'"
+            )
+        )
 
 
 def get_db() -> Generator[Session, None, None]:

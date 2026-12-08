@@ -7,7 +7,7 @@ from app.application.ports import (
     NotificationSender,
     SubjectRepository,
 )
-from app.domain.access import AccessDecision, decide_access
+from app.domain.access import AccessDecision, denial_reason_for, decide_access
 
 
 class AccessService:
@@ -30,7 +30,7 @@ class AccessService:
             if subject is None
             else decide_access(subject, access_point, at)
         )
-        attempt = AccessAttempt(user_id, access_point, at, decision)
+        attempt = AccessAttempt(user_id, access_point, at, decision, denial_reason_for(decision))
         saved = self._attempts.save(attempt)
         self._events.publish(saved)
         if saved.decision is not AccessDecision.ALLOWED:

@@ -17,6 +17,16 @@ class AccessDecision(StrEnum):
     ACCESS_POINT_NOT_ALLOWED = "access_point_not_allowed"
 
 
+class DenialReason(StrEnum):
+    """Motivo estável da recusa, espelhando o evento da controladora."""
+
+    NONE = "none"
+    CREDENTIAL_NOT_REGISTERED = "credential_not_registered"
+    USER_INACTIVE = "user_inactive"
+    ACCESS_POINT_NOT_ALLOWED = "access_point_not_allowed"
+    OUTSIDE_SCHEDULE = "outside_schedule"
+
+
 @dataclass(frozen=True)
 class AccessRule:
     weekdays: frozenset[int]
@@ -49,3 +59,14 @@ def decide_access(subject: AccessSubject, access_point: str, at: datetime) -> Ac
     if access_point not in subject.rule.access_points:
         return AccessDecision.ACCESS_POINT_NOT_ALLOWED
     return AccessDecision.OUTSIDE_SCHEDULE
+
+
+def denial_reason_for(decision: AccessDecision) -> DenialReason:
+    """Converte a decisão interna no motivo exposto pelo evento de acesso."""
+
+    return {
+        AccessDecision.ALLOWED: DenialReason.NONE,
+        AccessDecision.USER_INACTIVE: DenialReason.USER_INACTIVE,
+        AccessDecision.ACCESS_POINT_NOT_ALLOWED: DenialReason.ACCESS_POINT_NOT_ALLOWED,
+        AccessDecision.OUTSIDE_SCHEDULE: DenialReason.OUTSIDE_SCHEDULE,
+    }[decision]

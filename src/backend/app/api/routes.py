@@ -27,7 +27,7 @@ def simulate_access(
     request: AccessSimulationRequest,
     service: AccessService = Depends(get_access_service),
     _current_user=Depends(require_roles(UserRole.ADMIN, UserRole.PORTEIRO)),
-) -> dict[str, str]:
+) -> dict[str, object]:
     attempt = service.simulate(
         user_id=request.user_id,
         access_point=request.access_point,
@@ -37,5 +37,7 @@ def simulate_access(
         "user_id": attempt.user_id,
         "access_point": attempt.access_point,
         "decision": attempt.decision.value,
+        "authorized_access": attempt.authorized_access,
+        "denial_reason": attempt.denial_reason.value,
         "occurred_at": attempt.occurred_at.isoformat(),
     }

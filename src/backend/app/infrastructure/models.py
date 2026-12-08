@@ -38,3 +38,8 @@ class AccessAttemptModel(Base):
     access_point: Mapped[str] = mapped_column(String(80), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     decision: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    denial_reason: Mapped[str] = mapped_column(String(60), index=True, nullable=False, default="none")
+
+    @property
+    def authorized_access(self) -> bool:
+        return self.decision == "allowed"
