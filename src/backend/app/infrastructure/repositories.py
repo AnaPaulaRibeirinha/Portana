@@ -1,9 +1,29 @@
+from datetime import datetime
+
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
-from app.application.ports import AccessAttempt, AccessAttemptRepository, SubjectRepository
-from app.domain.access import AccessRule, AccessSubject
-from app.infrastructure.models import AccessAttemptModel, UserModel
+from app.application.ports import (
+    AccessAttempt,
+    AccessAttemptRepository,
+    AuthorizationContextRepository,
+    SubjectRepository,
+)
+from app.domain.access import (
+    AccessAuthorization,
+    AccessCredential,
+    AccessDirection,
+    AccessLocation,
+    AccessRule,
+    AccessSubject,
+)
+from app.infrastructure.models import (
+    AccessAttemptModel,
+    CredentialModel,
+    PortModel,
+    UserModel,
+    VisitModel,
+)
 
 
 class SqlAlchemySubjectRepository(SubjectRepository):
@@ -24,6 +44,86 @@ class SqlAlchemySubjectRepository(SubjectRepository):
                 access_points=frozenset(rule.access_points),
             )
         return AccessSubject(user_id=user.id, active=user.active, rule=domain_rule)
+
+
+class SqlAlchemyAuthorizationContextRepository(AuthorizationContextRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_authorization(
+        self,
+        credential_id: str,
+        access_point: str,
+        at: datetime,
+        direction: AccessDirection,
+    ) -> AccessAuthorization | None:
+        credential = self._session.scalar(
+            select(CredentialModel).where(CredentialModel.id == credential_id)
+        )
+        if credential is None:
+            return None
+
+        port = self._session.scalar(
+            select(PortModel).where(
+                (PortModel.id == access_point) | (PortModel.name == access_point),
+                PortModel.active.is_(True),
+            )
+        )
+        if port is None or port.location is None or credential.user is None:
+            return None
+
+        user = credential.user
+        rule = user.access_rule
+        domain_rule = None
+        if rule is not None:
+            domain_rule = AccessRule(
+                weekdays=frozenset(rule.weekdays),
+                start_time=rule.start_time,
+                end_time=rule.end_time,
+                access_points=frozenset(rule.access_points),
+            )
+
+        active_visits = self._session.scalars(
+            select(VisitModel).where(
+                VisitModel.visitor_id == user.id,
+                VisitModel.active.is_(True),
+                VisitModel.valid_from <= at,
+                VisitModel.valid_to >= at,
+            )
+        ).all()
+        visit_location_ids = frozenset(
+            link.location_id for visit in active_visits for link in visit.locations
+        )
+        user_location_ids = frozenset(link.location_id for link in user.locations)
+
+        return AccessAuthorization(
+            subject=AccessSubject(
+                user_id=user.id,
+                active=user.active,
+                rule=domain_rule,
+                is_visitor=user.role == "visitante",
+            ),
+            credential=AccessCredential(
+                credential_id=credential.id,
+                registered=True,
+                active=credential.active,
+                valid_from=credential.valid_from,
+                valid_to=credential.valid_to,
+                credits=credential.credits,
+            ),
+            location=AccessLocation(
+                location_id=port.location.id,
+                max_capacity=port.location.max_capacity,
+                current_capacity=port.location.current_capacity,
+                anti_passback_enabled=port.location.anti_passback_enabled,
+            ),
+            access_point=port.id,
+            at=at,
+            direction=direction,
+            subject_location_ids=user_location_ids,
+            visit_active=bool(active_visits),
+            visit_location_ids=visit_location_ids,
+        )
 
 
 class SqlAlchemyUserRepository:

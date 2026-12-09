@@ -5,11 +5,13 @@ from app.application.ports import (
     AccessAttemptRepository,
     AccessEventPublisher,
     NotificationSender,
+    AuthorizationContextRepository,
     SubjectRepository,
 )
 from app.domain.access import (
     AccessAuthorization,
     AccessDecision,
+    AccessDirection,
     authorize_access,
     denial_reason_for,
     decide_access,
@@ -23,11 +25,13 @@ class AccessService:
         attempts: AccessAttemptRepository,
         events: AccessEventPublisher,
         notifications: NotificationSender,
+        authorizations: AuthorizationContextRepository | None = None,
     ) -> None:
         self._subjects = subjects
         self._attempts = attempts
         self._events = events
         self._notifications = notifications
+        self._authorizations = authorizations
 
     def simulate(self, user_id: str, access_point: str, at: datetime) -> AccessAttempt:
         subject = self._subjects.get_subject(user_id)
@@ -44,6 +48,30 @@ class AccessService:
         decision = authorize_access(request)
         user_id = request.subject.user_id if request.subject is not None else "unknown"
         return self._record(user_id, request.access_point, request.at, decision)
+
+    def authorize_credential(
+        self,
+        credential_id: str,
+        access_point: str,
+        at: datetime,
+        direction: AccessDirection,
+    ) -> AccessAttempt:
+        if self._authorizations is None:
+            return self._record(
+                "unknown",
+                access_point,
+                at,
+                AccessDecision.CREDENTIAL_NOT_REGISTERED,
+            )
+        request = self._authorizations.get_authorization(credential_id, access_point, at, direction)
+        if request is None:
+            return self._record(
+                "unknown",
+                access_point,
+                at,
+                AccessDecision.CREDENTIAL_NOT_REGISTERED,
+            )
+        return self.authorize(request)
 
     def _record(self, user_id: str, access_point: str, at: datetime, decision: AccessDecision) -> AccessAttempt:
         attempt = AccessAttempt(user_id, access_point, at, decision, denial_reason_for(decision))

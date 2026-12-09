@@ -2,7 +2,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from app.domain.access import AccessDecision, AccessSubject, DenialReason
+from app.domain.access import (
+    AccessAuthorization,
+    AccessDecision,
+    AccessDirection,
+    AccessSubject,
+    DenialReason,
+)
 
 
 @dataclass(frozen=True)
@@ -20,6 +26,16 @@ class AccessAttempt:
 
 class SubjectRepository(Protocol):
     def get_subject(self, user_id: str) -> AccessSubject | None: ...
+
+
+class AuthorizationContextRepository(Protocol):
+    def get_authorization(
+        self,
+        credential_id: str,
+        access_point: str,
+        at: datetime,
+        direction: AccessDirection,
+    ) -> AccessAuthorization | None: ...
 
 
 class AccessAttemptRepository(Protocol):
