@@ -3,10 +3,14 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_access_service
 from app.application.access_service import AccessService
 from app.domain.access import AccessDecision, AccessDirection
+from app.infrastructure.database import get_db
+from app.infrastructure.models import PortModel
 
 router = APIRouter(prefix="/api", tags=["device callbacks"])
 
@@ -41,14 +45,32 @@ def receive_lpr(
     payload: dict[str, Any],
     request: Request,
     service: AccessService = Depends(get_access_service),
+    session: Session = Depends(get_db),
 ) -> dict[str, object]:
     plate, real_plate = extract_plate(payload)
     if plate is None:
         return lpr_response(False)
 
-    header_port = request.headers.get("X-Port-Id")
     client_host = request.client.host if request.client else None
-    access_point = header_port or client_host or "unknown"
+    header_port = request.headers.get("X-Port-Id")
+    if header_port:
+        access_point = header_port
+    else:
+        port = session.scalar(
+            select(PortModel).where(
+                PortModel.network_address == client_host,
+                PortModel.active.is_(True),
+            )
+        )
+        if port is None:
+            service.record_decision(
+                "unknown",
+                client_host or "unknown",
+                datetime.now(),
+                AccessDecision.DEVICE_WITHOUT_PORT,
+            )
+            return lpr_response(False)
+        access_point = port.id
     occurred_at = datetime.now()
     if real_plate is False:
         service.record_decision("unknown", access_point, occurred_at, AccessDecision.FAKE_PLATE)
