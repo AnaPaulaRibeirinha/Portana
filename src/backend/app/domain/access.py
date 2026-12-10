@@ -32,6 +32,7 @@ class AccessDecision(StrEnum):
     LOCAL_OUTSIDE_VISIT = "local_outside_visit"
     OUTSIDE_SCHEDULE = "outside_schedule"
     ACCESS_POINT_NOT_ALLOWED = "access_point_not_allowed"
+    FAKE_PLATE = "fake_plate"
 
 
 class DenialReason(StrEnum):
@@ -49,6 +50,7 @@ class DenialReason(StrEnum):
     LOCAL_OUTSIDE_VISIT = "local_outside_visit"
     ACCESS_POINT_NOT_ALLOWED = "access_point_not_allowed"
     OUTSIDE_SCHEDULE = "outside_schedule"
+    FAKE_PLATE = "fake_plate"
 
 
 class AccessDirection(StrEnum):
@@ -187,4 +189,5 @@ def denial_reason_for(decision: AccessDecision) -> DenialReason:
         AccessDecision.LOCAL_OUTSIDE_VISIT: DenialReason.LOCAL_OUTSIDE_VISIT,
         AccessDecision.ACCESS_POINT_NOT_ALLOWED: DenialReason.ACCESS_POINT_NOT_ALLOWED,
         AccessDecision.OUTSIDE_SCHEDULE: DenialReason.OUTSIDE_SCHEDULE,
+        AccessDecision.FAKE_PLATE: DenialReason.FAKE_PLATE,
     }[decision]

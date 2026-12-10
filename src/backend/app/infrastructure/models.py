@@ -27,6 +27,7 @@ class CredentialModel(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     credential_type: Mapped[str] = mapped_column(String(30), nullable=False)
     value_hash: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    lookup_hash: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     value_salt: Mapped[str] = mapped_column(String(255), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     valid_from: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -67,6 +68,7 @@ class PortModel(Base):
     direction: Mapped[str] = mapped_column(String(20), nullable=False, default="bidirectional")
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    network_address: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     location: Mapped[LocationModel | None] = relationship(back_populates="ports")
 
 

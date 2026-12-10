@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 
 import jwt
 from pwdlib import PasswordHash
@@ -14,6 +15,12 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, hashed_password: str) -> bool:
     return password_hash.verify(password, hashed_password)
+
+
+def hash_lookup_value(value: str) -> str:
+    """Creates a deterministic, non-reversible key for device credential lookup."""
+
+    return sha256(value.encode("utf-8")).hexdigest()
 
 
 def create_access_token(subject: str, role: str, settings: Settings) -> str:

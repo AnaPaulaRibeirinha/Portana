@@ -24,6 +24,7 @@ from app.infrastructure.models import (
     UserModel,
     VisitModel,
 )
+from app.infrastructure.security import hash_lookup_value
 
 
 class SqlAlchemySubjectRepository(SubjectRepository):
@@ -124,6 +125,24 @@ class SqlAlchemyAuthorizationContextRepository(AuthorizationContextRepository):
             visit_active=bool(active_visits),
             visit_location_ids=visit_location_ids,
         )
+
+    def get_authorization_by_value(
+        self,
+        value: str,
+        credential_type: str,
+        access_point: str,
+        at: datetime,
+        direction: AccessDirection,
+    ) -> AccessAuthorization | None:
+        credential = self._session.scalar(
+            select(CredentialModel).where(
+                CredentialModel.credential_type == credential_type,
+                CredentialModel.lookup_hash == hash_lookup_value(value),
+            )
+        )
+        if credential is None:
+            return None
+        return self.get_authorization(credential.id, access_point, at, direction)
 
 
 class SqlAlchemyUserRepository:

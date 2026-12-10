@@ -73,6 +73,32 @@ class AccessService:
             )
         return self.authorize(request)
 
+    def authorize_credential_value(
+        self,
+        value: str,
+        credential_type: str,
+        access_point: str,
+        at: datetime,
+        direction: AccessDirection,
+    ) -> AccessAttempt:
+        if self._authorizations is None:
+            return self._record("unknown", access_point, at, AccessDecision.CREDENTIAL_NOT_REGISTERED)
+        request = self._authorizations.get_authorization_by_value(
+            value, credential_type, access_point, at, direction
+        )
+        if request is None:
+            return self._record("unknown", access_point, at, AccessDecision.CREDENTIAL_NOT_REGISTERED)
+        return self.authorize(request)
+
+    def record_decision(
+        self,
+        user_id: str,
+        access_point: str,
+        at: datetime,
+        decision: AccessDecision,
+    ) -> AccessAttempt:
+        return self._record(user_id, access_point, at, decision)
+
     def _record(self, user_id: str, access_point: str, at: datetime, decision: AccessDecision) -> AccessAttempt:
         attempt = AccessAttempt(user_id, access_point, at, decision, denial_reason_for(decision))
         saved = self._attempts.save(attempt)
