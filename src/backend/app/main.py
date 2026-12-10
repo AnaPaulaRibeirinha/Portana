@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse
 from app.api.access_attempts import router as access_attempts_router
 from app.api.auth import router as auth_router
 from app.api.access_rules import router as access_rules_router
+from app.api.credentials import router as credentials_router
 from app.api.routes import router
 from app.api.users import router as users_router
 from app.config import get_settings
@@ -16,6 +17,7 @@ app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(access_rules_router)
 app.include_router(access_attempts_router)
+app.include_router(credentials_router)
 
 
 @app.get("/", include_in_schema=False)

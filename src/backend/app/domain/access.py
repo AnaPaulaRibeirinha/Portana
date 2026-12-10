@@ -10,6 +10,15 @@ class UserRole(StrEnum):
     VISITANTE = "visitante"
 
 
+class CredentialType(StrEnum):
+    CARD = "card"
+    QR_CODE = "qr_code"
+    PIN = "pin"
+    TAG = "tag"
+    FACIAL = "facial"
+    LPR = "lpr"
+
+
 class AccessDecision(StrEnum):
     ALLOWED = "allowed"
     CREDENTIAL_NOT_REGISTERED = "credential_not_registered"

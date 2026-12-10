@@ -16,6 +16,79 @@ class UserModel(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     role: Mapped[str] = mapped_column(String(30), nullable=False)
     access_rule: Mapped["AccessRuleModel | None"] = relationship(back_populates="user", uselist=False)
+    credentials: Mapped[list["CredentialModel"]] = relationship(back_populates="user")
+    locations: Mapped[list["UserLocationModel"]] = relationship(back_populates="user")
+    visits: Mapped[list["VisitModel"]] = relationship(back_populates="visitor")
+
+
+class CredentialModel(Base):
+    __tablename__ = "credentials"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    credential_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    value_hash: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    value_salt: Mapped[str] = mapped_column(String(255), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    valid_from: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    valid_to: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    credits: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    user: Mapped[UserModel | None] = relationship(back_populates="credentials")
+
+
+class LocationModel(Base):
+    __tablename__ = "locations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    max_capacity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    current_capacity: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    anti_passback_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    anti_passback_reset_time: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    ports: Mapped[list["PortModel"]] = relationship(back_populates="location")
+    users: Mapped[list["UserLocationModel"]] = relationship(back_populates="location")
+    visit_links: Mapped[list["VisitLocationModel"]] = relationship(back_populates="location")
+
+
+class UserLocationModel(Base):
+    __tablename__ = "user_locations"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    location_id: Mapped[str] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), primary_key=True)
+    user: Mapped[UserModel] = relationship(back_populates="locations")
+    location: Mapped[LocationModel] = relationship(back_populates="users")
+
+
+class PortModel(Base):
+    __tablename__ = "ports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    direction: Mapped[str] = mapped_column(String(20), nullable=False, default="bidirectional")
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    location: Mapped[LocationModel | None] = relationship(back_populates="ports")
+
+
+class VisitModel(Base):
+    __tablename__ = "visits"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    visitor_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    valid_from: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    valid_to: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    visitor: Mapped[UserModel] = relationship(back_populates="visits")
+    locations: Mapped[list["VisitLocationModel"]] = relationship(back_populates="visit")
+
+
+class VisitLocationModel(Base):
+    __tablename__ = "visit_locations"
+
+    visit_id: Mapped[str] = mapped_column(ForeignKey("visits.id", ondelete="CASCADE"), primary_key=True)
+    location_id: Mapped[str] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), primary_key=True)
+    visit: Mapped[VisitModel] = relationship(back_populates="locations")
+    location: Mapped[LocationModel] = relationship(back_populates="visit_links")
 
 
 class AccessRuleModel(Base):

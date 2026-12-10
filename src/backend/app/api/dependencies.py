@@ -11,6 +11,7 @@ from app.infrastructure.adapters import LoggingAccessEventPublisher, LoggingNoti
 from app.infrastructure.database import get_db
 from app.infrastructure.repositories import (
     SqlAlchemyAccessAttemptRepository,
+    SqlAlchemyAuthorizationContextRepository,
     SqlAlchemySubjectRepository,
     SqlAlchemyUserRepository,
 )
@@ -26,6 +27,7 @@ def get_access_service(session: Session = Depends(get_db)) -> Generator[AccessSe
         attempts=SqlAlchemyAccessAttemptRepository(session),
         events=LoggingAccessEventPublisher(),
         notifications=LoggingNotificationSender(),
+        authorizations=SqlAlchemyAuthorizationContextRepository(session),
     )
 
 
