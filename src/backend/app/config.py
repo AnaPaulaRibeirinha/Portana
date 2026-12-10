@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = Field(default=60, gt=0)
     api_v1_prefix: str = "/api/v1"
+    controller_api_prefix: str = "/api/v2"
+    controller_api_token: str = "change-me-controller-token"
+    controller_version: str = "2.0.0"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     socketio_enabled: bool = True
     socketio_path: str = "/socket.io"

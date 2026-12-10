@@ -5,6 +5,7 @@ from app.api.access_attempts import router as access_attempts_router
 from app.api.auth import router as auth_router
 from app.api.access_rules import router as access_rules_router
 from app.api.credentials import router as credentials_router
+from app.api.controller import router as controller_router
 from app.api.locations import router as locations_router
 from app.api.visits import router as visits_router
 from app.api.routes import router
@@ -20,6 +21,7 @@ app.include_router(users_router)
 app.include_router(access_rules_router)
 app.include_router(access_attempts_router)
 app.include_router(credentials_router)
+app.include_router(controller_router)
 app.include_router(locations_router)
 app.include_router(visits_router)
 
