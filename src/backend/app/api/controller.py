@@ -4,16 +4,27 @@ from hmac import compare_digest
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.infrastructure.database import get_db
 from app.infrastructure.models import LocationModel, UserModel
+from app.infrastructure.repositories import SqlAlchemyUserRepository
+from app.infrastructure.security import verify_password
 
 settings = get_settings()
 router = APIRouter(prefix=settings.controller_api_prefix, tags=["controller"])
 controller_bearer = HTTPBearer(auto_error=False)
+
+
+class ControllerTokenRequest(BaseModel):
+    """Credentials used by a device or integrator to obtain the controller token."""
+
+    login: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=1, max_length=128)
 
 
 def controller_response(
@@ -48,6 +59,28 @@ def require_controller_token(
         )
 
 
+@router.post("/auth/token", response_model=None)
+def controller_token(
+    request: ControllerTokenRequest,
+    session: Session = Depends(get_db),
+) -> dict[str, object] | JSONResponse:
+    """Exchange a Portana user login for the controller API token."""
+
+    user = SqlAlchemyUserRepository(session).get_by_email(request.login.strip())
+    if user is None or not user.active or not verify_password(request.password, user.password_hash):
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content=controller_response(
+                message="Invalid login or password.",
+                status_code=status.HTTP_401_UNAUTHORIZED,
+            ),
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return controller_response(
+        message="Token generated successfully.",
+        data={"token": settings.controller_api_token},
+    )
 @router.get("/system/ping", dependencies=[Depends(require_controller_token)])
 def system_ping() -> dict[str, object]:
     return controller_response(

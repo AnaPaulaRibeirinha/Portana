@@ -46,6 +46,19 @@ class AccessService:
         """Autoriza uma leitura já enriquecida com o contexto da controladora."""
 
         decision = authorize_access(request)
+        if decision is AccessDecision.ALLOWED and self._authorizations is not None:
+            record_access_state = getattr(self._authorizations, "record_access_state", None)
+            if record_access_state is not None:
+                record_access_state(
+                    local_id=request.location.location_id,
+                    subject_id=request.subject.user_id if request.subject is not None else "unknown",
+                    credential_id=request.credential.credential_id,
+                    direction=request.direction,
+                    occurred_at=request.at,
+                )
+            open_access_point = getattr(self._authorizations, "open_access_point", None)
+            if open_access_point is not None:
+                open_access_point(request.access_point, request.at)
         user_id = request.subject.user_id if request.subject is not None else "unknown"
         return self._record(user_id, request.access_point, request.at, decision)
 

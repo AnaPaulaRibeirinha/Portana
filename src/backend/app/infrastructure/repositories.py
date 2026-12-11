@@ -1,6 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import desc, select
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.application.ports import (
@@ -18,6 +19,7 @@ from app.domain.access import (
     AccessSubject,
 )
 from app.infrastructure.models import (
+    AntiPassbackStateModel,
     AccessAttemptModel,
     CredentialModel,
     PortModel,
@@ -96,6 +98,11 @@ class SqlAlchemyAuthorizationContextRepository(AuthorizationContextRepository):
             link.location_id for visit in active_visits for link in visit.locations
         )
         user_location_ids = frozenset(link.location_id for link in user.locations)
+        last_direction = self._get_last_direction(
+            location_id=port.location.id,
+            user_id=user.id,
+            credential_id=credential.id,
+        )
 
         return AccessAuthorization(
             subject=AccessSubject(
@@ -124,7 +131,69 @@ class SqlAlchemyAuthorizationContextRepository(AuthorizationContextRepository):
             subject_location_ids=user_location_ids,
             visit_active=bool(active_visits),
             visit_location_ids=visit_location_ids,
+            last_direction=last_direction,
         )
+
+    def _get_last_direction(
+        self,
+        location_id: str,
+        user_id: str,
+        credential_id: str,
+    ) -> AccessDirection | None:
+        latest = self._session.scalar(
+            select(AntiPassbackStateModel)
+            .where(
+                AntiPassbackStateModel.local_id == location_id,
+                or_(
+                    (AntiPassbackStateModel.subject_type == "user")
+                    & (AntiPassbackStateModel.subject_id == user_id),
+                    (AntiPassbackStateModel.subject_type == "credential")
+                    & (AntiPassbackStateModel.subject_id == credential_id),
+                ),
+            )
+            .order_by(desc(AntiPassbackStateModel.occurred_at), desc(AntiPassbackStateModel.id))
+            .limit(1)
+        )
+        if latest is None:
+            return None
+        if latest.state == "Inside":
+            return AccessDirection.ENTRANCE
+        if latest.state == "Outside":
+            return AccessDirection.EXIT
+        return None
+
+    def record_access_state(
+        self,
+        local_id: str,
+        subject_id: str,
+        credential_id: str,
+        direction: AccessDirection,
+        occurred_at: datetime,
+    ) -> None:
+        if direction is AccessDirection.BIDIRECTIONAL:
+            return
+        self._session.add(
+            AntiPassbackStateModel(
+                local_id=local_id,
+                subject_type="user",
+                subject_id=subject_id,
+                state="Inside" if direction is AccessDirection.ENTRANCE else "Outside",
+                occurred_at=occurred_at,
+            )
+        )
+
+    def open_access_point(self, access_point: str, occurred_at: datetime) -> None:
+        port = self._session.scalar(
+            select(PortModel).where(
+                (PortModel.id == access_point) | (PortModel.name == access_point),
+                PortModel.active.is_(True),
+            )
+        )
+        if port is None:
+            return
+        duration = port.open_time if port.open_time is not None and port.open_time > 0 else 5
+        port.relay_active = True
+        port.relay_expires_at = occurred_at + timedelta(seconds=duration)
 
     def get_authorization_by_value(
         self,

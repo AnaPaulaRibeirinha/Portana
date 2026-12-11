@@ -43,6 +43,10 @@ def init_db(database_engine: Engine = engine) -> None:
     _ensure_access_attempt_reason_column(database_engine)
     _ensure_column(database_engine, "credentials", "lookup_hash", "VARCHAR(64)")
     _ensure_column(database_engine, "ports", "network_address", "VARCHAR(255)")
+    _ensure_column(database_engine, "ports", "open_time", "INTEGER")
+    _ensure_column(database_engine, "ports", "relay_active", "BOOLEAN NOT NULL DEFAULT FALSE")
+    _ensure_column(database_engine, "ports", "auxiliary_relay_active", "BOOLEAN NOT NULL DEFAULT FALSE")
+    _ensure_column(database_engine, "ports", "relay_expires_at", "TIMESTAMP")
 
 
 def _ensure_access_attempt_reason_column(database_engine: Engine) -> None:

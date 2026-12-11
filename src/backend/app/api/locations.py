@@ -42,6 +42,7 @@ class PortCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=80)
     direction: AccessDirection = AccessDirection.BIDIRECTIONAL
     network_address: str | None = Field(default=None, max_length=255)
+    open_time: int | None = Field(default=5, gt=0)
 
 
 class PortResponse(BaseModel):
@@ -53,6 +54,7 @@ class PortResponse(BaseModel):
     active: bool
     location_id: str | None
     network_address: str | None
+    open_time: int | None
 
 
 class UserLocationResponse(BaseModel):
@@ -111,6 +113,7 @@ def create_port(
         name=request.name.strip(),
         direction=request.direction.value,
         network_address=request.network_address,
+        open_time=request.open_time,
         location=location,
     )
     session.add(port)

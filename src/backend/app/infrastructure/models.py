@@ -69,7 +69,22 @@ class PortModel(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
     network_address: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    open_time: Mapped[int | None] = mapped_column(Integer, nullable=True, default=5)
+    relay_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    auxiliary_relay_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    relay_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     location: Mapped[LocationModel | None] = relationship(back_populates="ports")
+
+
+class AntiPassbackStateModel(Base):
+    __tablename__ = "anti_passback_states"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    local_id: Mapped[str] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), index=True)
+    subject_type: Mapped[str] = mapped_column(String(20), index=True)
+    subject_id: Mapped[str] = mapped_column(String(36), index=True)
+    state: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime, index=True)
 
 
 class VisitModel(Base):

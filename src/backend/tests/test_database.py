@@ -78,7 +78,12 @@ def test_access_context_relationships_round_trip() -> None:
                 access_points=["port-1"],
             ),
         )
-        location = LocationModel(id="loc-1", name="Garagem", max_capacity=20)
+        location = LocationModel(
+            id="loc-1",
+            name="Garagem",
+            max_capacity=20,
+            anti_passback_enabled=True,
+        )
         user.locations.append(UserLocationModel(location=location))
         user.credentials.append(
             CredentialModel(
@@ -113,5 +118,28 @@ def test_access_context_relationships_round_trip() -> None:
         assert context.subject is not None
         assert context.subject.user_id == "u-2"
         assert context.location.location_id == "loc-1"
+        assert context.last_direction is None
+
+        repository = SqlAlchemyAuthorizationContextRepository(session)
+        repository.record_access_state(
+            local_id="loc-1",
+            subject_id="u-2",
+            credential_id="cred-1",
+            direction=AccessDirection.ENTRANCE,
+            occurred_at=datetime(2026, 11, 23, 10),
+        )
+        session.commit()
+        updated_context = repository.get_authorization(
+            "cred-1", "port-1", datetime(2026, 11, 23, 10, 1), AccessDirection.ENTRANCE
+        )
+        assert updated_context is not None
+        assert updated_context.last_direction is AccessDirection.ENTRANCE
+
+        repository.open_access_point("port-1", datetime(2026, 11, 23, 10, 1))
+        session.commit()
+        opened_port = session.get(PortModel, "port-1")
+        assert opened_port is not None
+        assert opened_port.relay_active is True
+        assert opened_port.relay_expires_at == datetime(2026, 11, 23, 10, 1, 5)
 
     engine.dispose()
