@@ -42,6 +42,23 @@ class EmergencyRequest(BaseModel):
     user_id: str | None = None
 
 
+def expire_relay_states(session: Session, at: datetime) -> int:
+    """Close timed relays before processing the next controller command."""
+
+    ports = session.query(PortModel).filter(
+        PortModel.relay_expires_at.is_not(None),
+        PortModel.relay_expires_at <= at,
+        PortModel.relay_active.is_(True) | PortModel.auxiliary_relay_active.is_(True),
+    ).all()
+    for port in ports:
+        port.relay_active = False
+        port.auxiliary_relay_active = False
+        port.relay_expires_at = None
+    if ports:
+        session.commit()
+    return len(ports)
+
+
 def _port_not_found(port_id: str) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND,
@@ -53,6 +70,7 @@ def _port_not_found(port_id: str) -> JSONResponse:
 
 
 def _find_port(session: Session, port_id: str) -> PortModel | JSONResponse:
+    expire_relay_states(session, datetime.now())
     port = session.get(PortModel, port_id)
     if port is None or not port.active:
         return _port_not_found(port_id)
@@ -145,6 +163,7 @@ def activate_emergency(
     request: EmergencyRequest | None = None,
     session: Session = Depends(get_db),
 ) -> dict[str, object]:
+    expire_relay_states(session, datetime.now())
     ports = session.query(PortModel).filter(PortModel.active.is_(True)).all()
     for port in ports:
         port.relay_active = True
@@ -162,6 +181,7 @@ def deactivate_emergency(
     request: EmergencyRequest | None = None,
     session: Session = Depends(get_db),
 ) -> dict[str, object]:
+    expire_relay_states(session, datetime.now())
     ports = session.query(PortModel).filter(PortModel.active.is_(True)).all()
     for port in ports:
         port.relay_active = False
