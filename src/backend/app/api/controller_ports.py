@@ -31,6 +31,7 @@ def _port_payload(port: PortModel) -> dict[str, object]:
         "direction": direction,
         "is_enable": port.active,
         "network_address": port.network_address,
+        "wiegand_number": port.wiegand_number,
         "open_time": port.open_time,
         "door_state": "Open" if port.relay_active or port.auxiliary_relay_active else "Close",
         "relay_active": port.relay_active,

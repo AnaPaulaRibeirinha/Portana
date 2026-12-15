@@ -76,6 +76,7 @@ def test_bulk_provisioning_upserts_supported_records_atomically() -> None:
                         "LocalId": "local-1",
                         "Direction": "Entrance",
                         "OpenTime": 8,
+                        "WiegandNumber": 7,
                     }
                 ],
                 Credentials=[
@@ -105,6 +106,7 @@ def test_bulk_provisioning_upserts_supported_records_atomically() -> None:
         assert session.get(LocationModel, "local-1") is not None
         assert session.get(UserModel, "user-1") is not None
         assert session.get(PortModel, "port-1").open_time == 8
+        assert session.get(PortModel, "port-1").wiegand_number == 7
         assert session.get(CredentialModel, "credential-1").lookup_hash is not None
         assert session.get(VisitModel, "visit-1").active is True
         assert session.get(VisitLocationModel, ("visit-1", "local-1")) is not None

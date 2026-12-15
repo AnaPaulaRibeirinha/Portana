@@ -69,6 +69,7 @@ class PortModel(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
     network_address: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    wiegand_number: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     open_time: Mapped[int | None] = mapped_column(Integer, nullable=True, default=5)
     relay_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     auxiliary_relay_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

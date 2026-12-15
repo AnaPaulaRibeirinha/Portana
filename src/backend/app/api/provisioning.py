@@ -243,6 +243,7 @@ def _upsert_bulk(request: BulkProvisioningRequest, session: Session) -> int:
         port.open_time = _value(record, "OpenTime", port.open_time or 5)
         port.active = bool(_value(record, "IsEnable", True))
         port.network_address = _value(record, "NetworkAddress", port.network_address)
+        port.wiegand_number = _value(record, "WiegandNumber", port.wiegand_number)
         processed += 1
 
     for record in request.Credentials:
@@ -346,6 +347,7 @@ def _export_snapshot(session: Session) -> dict[str, object]:
                 "OpenTime": port.open_time,
                 "IsEnable": port.active,
                 "NetworkAddress": port.network_address,
+                "WiegandNumber": port.wiegand_number,
             }
             for port in ports
         ],

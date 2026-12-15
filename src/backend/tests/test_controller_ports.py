@@ -19,6 +19,7 @@ def test_controller_ports_expose_state_and_location() -> None:
                 direction="entrance",
                 location=location,
                 open_time=7,
+                wiegand_number=7,
                 relay_active=True,
             )
         )
@@ -31,4 +32,5 @@ def test_controller_ports_expose_state_and_location() -> None:
     assert listed["data"][0]["local_id"] == "local-1"
     assert listed["data"][0]["door_state"] == "Open"
     assert fetched["data"]["open_time"] == 7
+    assert fetched["data"]["wiegand_number"] == 7
     engine.dispose()
