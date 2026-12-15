@@ -12,6 +12,7 @@ from app.api.controller import router as controller_router
 from app.api.controller_credentials import router as controller_credentials_router
 from app.api.controller_ports import router as controller_ports_router
 from app.api.event_logs import router as event_logs_router
+from app.api.facial import device_router as facial_device_router
 from app.api.facial import router as facial_router
 from app.api.commands import router as commands_router
 from app.api.anti_passback import router as anti_passback_router
@@ -45,6 +46,7 @@ app.include_router(controller_credentials_router)
 app.include_router(controller_ports_router)
 app.include_router(event_logs_router)
 app.include_router(facial_router)
+app.include_router(facial_device_router)
 app.include_router(commands_router)
 app.include_router(anti_passback_router)
 app.include_router(locations_router)
