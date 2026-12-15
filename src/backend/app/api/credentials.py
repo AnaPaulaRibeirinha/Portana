@@ -11,7 +11,7 @@ from app.domain.access import CredentialType, UserRole
 from app.infrastructure.database import get_db
 from app.infrastructure.models import CredentialModel
 from app.infrastructure.repositories import SqlAlchemyUserRepository
-from app.infrastructure.security import hash_password
+from app.infrastructure.security import hash_lookup_value, hash_password
 
 router = APIRouter(
     prefix=f"{get_settings().api_v1_prefix}/credentials",
@@ -63,6 +63,7 @@ def create_credential(
         id=str(uuid4()),
         credential_type=request.credential_type.value,
         value_hash=hash_password(request.value),
+        lookup_hash=hash_lookup_value(request.value),
         value_salt="managed-by-password-hasher",
         active=True,
         valid_from=request.valid_from,
