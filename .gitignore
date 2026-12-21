@@ -4,3 +4,4 @@ backend/**/__pycache__/
 backend/*.egg-info/
 backend/.env
 backend/*.db
+_referencia-portana/
