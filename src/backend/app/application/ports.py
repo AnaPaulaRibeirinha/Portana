@@ -37,6 +37,26 @@ class AuthorizationContextRepository(Protocol):
         direction: AccessDirection,
     ) -> AccessAuthorization | None: ...
 
+    def record_access_state(
+        self,
+        local_id: str,
+        subject_id: str,
+        credential_id: str,
+        direction: AccessDirection,
+        occurred_at: datetime,
+    ) -> None: ...
+
+    def open_access_point(self, access_point: str, occurred_at: datetime) -> None: ...
+
+    def get_authorization_by_value(
+        self,
+        value: str,
+        credential_type: str,
+        access_point: str,
+        at: datetime,
+        direction: AccessDirection,
+    ) -> AccessAuthorization | None: ...
+
 
 class AccessAttemptRepository(Protocol):
     def save(self, attempt: AccessAttempt) -> AccessAttempt: ...

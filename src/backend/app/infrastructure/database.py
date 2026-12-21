@@ -41,6 +41,13 @@ def init_db(database_engine: Engine = engine) -> None:
 
     Base.metadata.create_all(bind=database_engine)
     _ensure_access_attempt_reason_column(database_engine)
+    _ensure_column(database_engine, "credentials", "lookup_hash", "VARCHAR(64)")
+    _ensure_column(database_engine, "ports", "network_address", "VARCHAR(255)")
+    _ensure_column(database_engine, "ports", "wiegand_number", "INTEGER")
+    _ensure_column(database_engine, "ports", "open_time", "INTEGER")
+    _ensure_column(database_engine, "ports", "relay_active", "BOOLEAN NOT NULL DEFAULT FALSE")
+    _ensure_column(database_engine, "ports", "auxiliary_relay_active", "BOOLEAN NOT NULL DEFAULT FALSE")
+    _ensure_column(database_engine, "ports", "relay_expires_at", "TIMESTAMP")
 
 
 def _ensure_access_attempt_reason_column(database_engine: Engine) -> None:
@@ -58,6 +65,19 @@ def _ensure_access_attempt_reason_column(database_engine: Engine) -> None:
                 "ALTER TABLE access_attempts "
                 "ADD COLUMN denial_reason VARCHAR(60) NOT NULL DEFAULT 'none'"
             )
+        )
+
+
+def _ensure_column(database_engine: Engine, table_name: str, column_name: str, column_definition: str) -> None:
+    inspector = inspect(database_engine)
+    if table_name not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns(table_name)}
+    if column_name in columns:
+        return
+    with database_engine.begin() as connection:
+        connection.execute(
+            text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_definition}")
         )
 
 
