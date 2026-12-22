@@ -6,15 +6,9 @@ import 'demo_access_history.dart';
 import 'login_art.dart';
 
 class PorterPanel extends StatefulWidget {
-  const PorterPanel({
-    super.key,
-    required this.loadHistory,
-    required this.onSignOut,
-    this.demo,
-  });
+  const PorterPanel({super.key, required this.loadHistory, this.demo});
 
   final Future<List<AccessAttempt>> Function() loadHistory;
-  final VoidCallback onSignOut;
   final DemoAccessHistory? demo;
 
   @override
@@ -58,126 +52,86 @@ class _PorterPanelState extends State<PorterPanel> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                child: Row(
-                  children: [
-                    const Expanded(child: PortanaBrand(compact: true)),
-                    const Flexible(
-                      child: PortanaBadge(
-                        icon: Icons.key_outlined,
-                        label: 'Porteiro',
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Sair',
-                      onPressed: widget.onSignOut,
-                      icon: const Icon(Icons.logout),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1, color: PortanaColors.line),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    const Text(
-                      'ÁREA DA EQUIPE',
-                      style: TextStyle(
-                        color: PortanaColors.petrol,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.6,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        UserRole.porter.startTitle,
-                        style: PortanaColors.display(32),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Acompanhe as tentativas mais recentes e consulte os motivos das recusas.',
-                      style: TextStyle(color: PortanaColors.muted, height: 1.5),
-                    ),
-                    const SizedBox(height: 24),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Tentativas recentes',
-                            style: PortanaColors.display(21),
-                          ),
-                        ),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                          ),
-                          onPressed: _loading ? null : _refresh,
-                          icon: const Icon(Icons.refresh, size: 18),
-                          label: const Text('Atualizar'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Material(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: PortanaColors.line),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: _history(),
-                    ),
-                    if (widget.demo != null) ...[
-                      const SizedBox(height: 16),
-                      ExpansionTile(
-                        title: const Text('Estados de demonstração'),
-                        childrenPadding: const EdgeInsets.all(12),
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final (state, label) in const [
-                                (DemoHistoryState.ready, 'Lista preenchida'),
-                                (DemoHistoryState.empty, 'Lista vazia'),
-                                (DemoHistoryState.error, 'Erro de atualização'),
-                              ])
-                                OutlinedButton(
-                                  onPressed: _loading
-                                      ? null
-                                      : () => _refresh(state),
-                                  child: Text(label),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const Text(
+        'ÁREA DA EQUIPE',
+        style: TextStyle(
+          color: PortanaColors.petrol,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.6,
+          fontSize: 12,
         ),
       ),
-    ),
+      const SizedBox(height: 8),
+      Semantics(
+        header: true,
+        child: Text(
+          UserRole.porter.startTitle,
+          style: PortanaColors.display(32),
+        ),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Acompanhe as tentativas mais recentes e consulte os motivos das recusas.',
+        style: TextStyle(color: PortanaColors.muted, height: 1.5),
+      ),
+      const SizedBox(height: 24),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Tentativas recentes',
+              style: PortanaColors.display(21),
+            ),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: _loading ? null : _refresh,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Atualizar'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: PortanaColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: _history(),
+      ),
+      if (widget.demo != null) ...[
+        const SizedBox(height: 16),
+        ExpansionTile(
+          title: const Text('Estados de demonstração'),
+          childrenPadding: const EdgeInsets.all(12),
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (state, label) in const [
+                  (DemoHistoryState.ready, 'Lista preenchida'),
+                  (DemoHistoryState.empty, 'Lista vazia'),
+                  (DemoHistoryState.error, 'Erro de atualização'),
+                ])
+                  OutlinedButton(
+                    onPressed: _loading ? null : () => _refresh(state),
+                    child: Text(label),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ],
   );
 
   Widget _history() {
@@ -312,6 +266,7 @@ class _PorterPanelState extends State<PorterPanel> {
   void _showAttempt(AccessAttempt attempt) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,

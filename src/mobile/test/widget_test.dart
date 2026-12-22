@@ -12,6 +12,7 @@ import 'package:portana_mobile/demo_auth.dart';
 import 'package:portana_mobile/main.dart';
 import 'package:portana_mobile/porter_panel.dart';
 import 'package:portana_mobile/session_page.dart';
+import 'package:portana_mobile/team_page.dart';
 
 const apiUrl = 'http://localhost:8000/api/v1';
 
@@ -36,10 +37,8 @@ void main() {
     const history = DemoAccessHistory();
     await tester.pumpWidget(
       MaterialApp(
-        home: PorterPanel(
-          loadHistory: history.fetch,
-          demo: history,
-          onSignOut: () {},
+        home: Scaffold(
+          body: PorterPanel(loadHistory: history.fetch, demo: history),
         ),
       ),
     );
@@ -107,6 +106,7 @@ void main() {
           history: AccessHistoryApi(apiUrl: apiUrl, client: client),
         ),
       );
+      expect(find.byType(NavigationBar), findsNothing);
       await fillInLogin(tester);
       if (role == UserRole.porter) {
         await tester.pump();
@@ -132,8 +132,10 @@ void main() {
         'GET $apiUrl/users/me',
         if (role == UserRole.porter) 'GET $apiUrl/access-attempts?limit=50',
       ]);
-      final page = role == UserRole.porter ? PorterPanel : SessionPage;
-      final sessionContext = tester.element(find.byType(page));
+      final page = role == UserRole.porter
+          ? find.byType(PorterPanel)
+          : find.text(role.startTitle);
+      final sessionContext = tester.element(page);
       expect(ModalRoute.of(sessionContext)?.settings.name, role.route);
       expect(find.text(role.startTitle), findsOneWidget);
       expect(find.text(role.label), findsOneWidget);
@@ -148,16 +150,72 @@ void main() {
         );
         await tester.tap(find.text('Fechar'));
         await tester.pumpAndSettle();
-      } else {
+      } else if (role == UserRole.resident) {
         expect(find.text('Acesso permitido.'), findsOneWidget);
       }
 
-      await tester.tap(
-        role == UserRole.porter ? find.byTooltip('Sair') : find.text('Sair'),
-      );
+      if (role == UserRole.resident) {
+        expect(find.byType(NavigationBar), findsNothing);
+      } else {
+        await tester.binding.setSurfaceSize(const Size(320, 680));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpAndSettle();
+        final bar = find.byType(NavigationBar);
+        final teamNavigator = find.descendant(
+          of: find.byType(TeamPage),
+          matching: find.byType(Navigator),
+        );
+        Finder tab(String label) =>
+            find.descendant(of: bar, matching: find.text(label));
+
+        expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
+        await tester.tap(tab('Acessos'));
+        await tester.pumpAndSettle();
+        final access = find.descendant(
+          of: teamNavigator,
+          matching: find.text('Acessos'),
+        );
+        expect(
+          ModalRoute.of(tester.element(access))?.settings.name,
+          '${role.route}/acessos',
+        );
+        expect(tester.widget<NavigationBar>(bar).selectedIndex, 1);
+
+        await tester.tap(tab('Conta'));
+        await tester.pumpAndSettle();
+        final account = find.byType(SessionPage);
+        expect(
+          ModalRoute.of(tester.element(account))?.settings.name,
+          '${role.route}/conta',
+        );
+        expect(tester.widget<NavigationBar>(bar).selectedIndex, 2);
+        expect(find.text('Minha conta'), findsOneWidget);
+        expect(find.text('Conta de teste'), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
+        expect(page, findsOneWidget);
+        if (role == UserRole.porter) {
+          expect(find.text('Permitido'), findsOneWidget);
+          expect(
+            calls.where((call) => call.contains('/access-attempts')),
+            hasLength(1),
+          );
+        }
+
+        await tester.tap(tab('Conta'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.ensureVisible(find.text('Sair'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sair'));
       await tester.pumpAndSettle();
       expect(find.text('Bem-vindo ao Portana'), findsOneWidget);
-      expect(find.byType(page), findsNothing);
+      expect(page, findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   }
 

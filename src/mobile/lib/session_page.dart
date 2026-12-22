@@ -8,10 +8,12 @@ class SessionPage extends StatelessWidget {
     super.key,
     required this.session,
     required this.onSignOut,
+    this.showHeader = true,
   });
 
   final AuthSession session;
   final VoidCallback onSignOut;
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -26,21 +28,23 @@ class SessionPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Flexible(child: PortanaBrand(compact: true)),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: PortanaBadge(
-                          icon: roleIcon(role),
-                          label: role.label,
+                  if (showHeader) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Flexible(child: PortanaBrand(compact: true)),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: PortanaBadge(
+                            icon: roleIcon(role),
+                            label: role.label,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  Text(role.startTitle, style: PortanaColors.display(32)),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+                  Text('Minha conta', style: PortanaColors.display(32)),
                   const SizedBox(height: 16),
                   PortanaNotice(
                     message: session.isDemo

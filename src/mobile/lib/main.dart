@@ -10,6 +10,7 @@ import 'login_art.dart';
 import 'login_page.dart';
 import 'porter_panel.dart';
 import 'session_page.dart';
+import 'team_page.dart';
 
 void main() {
   const configuredUrl = String.fromEnvironment('PORTANA_API_URL');
@@ -62,20 +63,30 @@ class PortanaApp extends StatelessWidget {
             );
           }
 
-          if (session.role == UserRole.porter) {
-            final token = session.accessToken;
-            const demoHistory = DemoAccessHistory();
-            return PorterPanel(
-              demo: token == null ? demoHistory : null,
-              loadHistory: token == null
-                  ? demoHistory.fetch
-                  : () => history.fetch(token),
-              onSignOut: signOut,
-            );
+          if (session.role == UserRole.resident) {
+            return SessionPage(session: session, onSignOut: signOut);
           }
-          return SessionPage(session: session, onSignOut: signOut);
+
+          return TeamPage(
+            session: session,
+            onSignOut: signOut,
+            panel: session.role == UserRole.porter
+                ? _porterPanel(session)
+                : null,
+          );
         },
       ),
+    );
+  }
+
+  Widget _porterPanel(AuthSession session) {
+    final token = session.accessToken;
+    const demoHistory = DemoAccessHistory();
+    return PorterPanel(
+      demo: token == null ? demoHistory : null,
+      loadHistory: token == null
+          ? demoHistory.fetch
+          : () => history.fetch(token),
     );
   }
 
