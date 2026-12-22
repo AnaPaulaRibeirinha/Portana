@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'access_history.dart';
 import 'auth_service.dart';
+import 'demo_access_history.dart';
 import 'demo_auth.dart';
 import 'login_art.dart';
 import 'login_page.dart';
+import 'porter_panel.dart';
 import 'session_page.dart';
 
 void main() {
@@ -13,23 +16,33 @@ void main() {
   final localHost = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? '10.0.2.2'
       : 'localhost';
-  final auth = AuthService(
-    apiUrl: configuredUrl.isEmpty
-        ? 'http://$localHost:8000/api/v1'
-        : configuredUrl,
-    client: http.Client(),
-  );
+  final apiUrl = configuredUrl.isEmpty
+      ? 'http://$localHost:8000/api/v1'
+      : configuredUrl;
+  final client = http.Client();
   const demoEnabled = bool.fromEnvironment(
     'PORTANA_DEMO',
     defaultValue: kDebugMode,
   );
-  runApp(PortanaApp(auth: auth, demo: demoEnabled ? const DemoAuth() : null));
+  runApp(
+    PortanaApp(
+      auth: AuthService(apiUrl: apiUrl, client: client),
+      history: AccessHistoryApi(apiUrl: apiUrl, client: client),
+      demo: demoEnabled ? const DemoAuth() : null,
+    ),
+  );
 }
 
 class PortanaApp extends StatelessWidget {
-  const PortanaApp({super.key, required this.auth, this.demo});
+  const PortanaApp({
+    super.key,
+    required this.auth,
+    required this.history,
+    this.demo,
+  });
 
   final AuthService auth;
+  final AccessHistoryApi history;
   final DemoAuth? demo;
 
   Widget _login() =>
@@ -39,15 +52,29 @@ class PortanaApp extends StatelessWidget {
     Navigator.of(context).pushReplacement<void, void>(
       MaterialPageRoute<void>(
         settings: RouteSettings(name: session.role.route),
-        builder: (context) => SessionPage(
-          session: session,
-          onSignOut: () => Navigator.of(context).pushReplacement<void, void>(
-            MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/'),
-              builder: (_) => _login(),
-            ),
-          ),
-        ),
+        builder: (context) {
+          void signOut() {
+            Navigator.of(context).pushReplacement<void, void>(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/'),
+                builder: (_) => _login(),
+              ),
+            );
+          }
+
+          if (session.role == UserRole.porter) {
+            final token = session.accessToken;
+            const demoHistory = DemoAccessHistory();
+            return PorterPanel(
+              demo: token == null ? demoHistory : null,
+              loadHistory: token == null
+                  ? demoHistory.fetch
+                  : () => history.fetch(token),
+              onSignOut: signOut,
+            );
+          }
+          return SessionPage(session: session, onSignOut: signOut);
+        },
       ),
     );
   }
