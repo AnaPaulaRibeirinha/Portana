@@ -130,6 +130,10 @@ class AccessAttemptModel(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     decision: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
     denial_reason: Mapped[str] = mapped_column(String(60), index=True, nullable=False, default="none")
+    user_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    origin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    direction: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True)
 
     @property
     def authorized_access(self) -> bool:

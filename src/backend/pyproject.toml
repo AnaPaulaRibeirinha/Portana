@@ -20,6 +20,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["httpx>=0.27,<1.0", "pytest>=8.0,<9.0"]
 
+[project.scripts]
+portana-seed-users = "app.cli.seed_users:main"
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

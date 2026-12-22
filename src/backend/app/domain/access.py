@@ -116,6 +116,7 @@ class AccessAuthorization:
     visit_active: bool = False
     visit_location_ids: frozenset[str] = frozenset()
     last_direction: AccessDirection | None = None
+    idempotency_key: str | None = None
 
 
 def authorize_access(request: AccessAuthorization) -> AccessDecision:

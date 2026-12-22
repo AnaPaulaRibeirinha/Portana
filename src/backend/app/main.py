@@ -20,6 +20,7 @@ from app.api.anti_passback import router as anti_passback_router
 from app.api.locations import router as locations_router
 from app.api.lpr import router as lpr_router
 from app.api.provisioning import router as provisioning_router
+from app.api.ports import router as ports_router
 from app.api.visits import router as visits_router
 from app.api.routes import router
 from app.api.users import router as users_router
@@ -37,8 +38,10 @@ app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_credentials=True,
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
+
 )
 app.include_router(router)
 app.include_router(auth_router)
@@ -57,6 +60,7 @@ app.include_router(anti_passback_router)
 app.include_router(locations_router)
 app.include_router(lpr_router)
 app.include_router(provisioning_router)
+app.include_router(ports_router)
 app.include_router(visits_router)
 
 

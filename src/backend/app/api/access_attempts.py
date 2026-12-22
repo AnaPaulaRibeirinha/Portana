@@ -22,11 +22,14 @@ class AccessAttemptResponse(BaseModel):
 
     id: int
     user_id: str
+    user_name: str | None
     access_point: str
     occurred_at: datetime
     decision: str
     authorized_access: bool
     denial_reason: str
+    origin: str | None
+    direction: str | None
 
 
 @router.get(

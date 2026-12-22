@@ -1,7 +1,8 @@
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user, require_roles
@@ -30,6 +31,26 @@ class UserResponse(BaseModel):
     email: str
     role: UserRole
     active: bool
+
+
+@router.get(
+    "/search",
+    response_model=list[UserResponse],
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.PORTEIRO))],
+)
+def search_users(
+    query: str = Query(min_length=1, max_length=120),
+    limit: int = Query(default=20, ge=1, le=100),
+    session: Session = Depends(get_db),
+) -> list[UserModel]:
+    pattern = f"%{query.strip()}%"
+    statement = (
+        select(UserModel)
+        .where(or_(UserModel.name.ilike(pattern), UserModel.email.ilike(pattern)))
+        .order_by(UserModel.name)
+        .limit(limit)
+    )
+    return list(session.scalars(statement))
 
 
 @router.get("/me", response_model=UserResponse)
