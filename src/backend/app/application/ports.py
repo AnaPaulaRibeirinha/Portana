@@ -18,6 +18,11 @@ class AccessAttempt:
     occurred_at: datetime
     decision: AccessDecision
     denial_reason: DenialReason = DenialReason.NONE
+    id: int | None = None
+    user_name: str | None = None
+    origin: str = "validation"
+    direction: AccessDirection = AccessDirection.BIDIRECTIONAL
+    idempotency_key: str | None = None
 
     @property
     def authorized_access(self) -> bool:
@@ -48,6 +53,8 @@ class AuthorizationContextRepository(Protocol):
 
     def open_access_point(self, access_point: str, occurred_at: datetime) -> None: ...
 
+    def consume_credential_credit(self, credential_id: str) -> None: ...
+
     def get_authorization_by_value(
         self,
         value: str,
@@ -60,6 +67,8 @@ class AuthorizationContextRepository(Protocol):
 
 class AccessAttemptRepository(Protocol):
     def save(self, attempt: AccessAttempt) -> AccessAttempt: ...
+
+    def find_by_idempotency_key(self, key: str) -> AccessAttempt | None: ...
 
 
 class AccessEventPublisher(Protocol):

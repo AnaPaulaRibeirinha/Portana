@@ -41,6 +41,10 @@ def init_db(database_engine: Engine = engine) -> None:
 
     Base.metadata.create_all(bind=database_engine)
     _ensure_access_attempt_reason_column(database_engine)
+    _ensure_column(database_engine, "access_attempts", "user_name", "VARCHAR(120)")
+    _ensure_column(database_engine, "access_attempts", "origin", "VARCHAR(20)")
+    _ensure_column(database_engine, "access_attempts", "direction", "VARCHAR(20)")
+    _ensure_column(database_engine, "access_attempts", "idempotency_key", "VARCHAR(128)")
     _ensure_column(database_engine, "credentials", "lookup_hash", "VARCHAR(64)")
     _ensure_column(database_engine, "ports", "network_address", "VARCHAR(255)")
     _ensure_column(database_engine, "ports", "wiegand_number", "INTEGER")

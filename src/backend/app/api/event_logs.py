@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import timezone
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
@@ -44,9 +44,9 @@ def _event_payload(attempt: AccessAttemptModel, session: Session) -> dict[str, o
 
     return {
         "id": str(attempt.id),
-        "timestamp": attempt.occurred_at.isoformat(sep=" "),
+        "timestamp": attempt.occurred_at.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z"),
         "user_id": user.id if user is not None else None,
-        "user_name": user.name if user is not None else None,
+        "user_name": attempt.user_name or (user.name if user is not None else None),
         "user_type": user.role if user is not None else None,
         "user_photo_url": None,
         "vehicle_id": None,
@@ -58,7 +58,7 @@ def _event_payload(attempt: AccessAttemptModel, session: Session) -> dict[str, o
         "unit_title": None,
         "port_id": port.id if port is not None else attempt.access_point,
         "port_name": port.name if port is not None else None,
-        "direction": None,
+        "direction": attempt.direction,
         "event_type": "ACCESS",
         "event_type_value": 0,
         "authorized_access": authorized,
@@ -66,6 +66,7 @@ def _event_payload(attempt: AccessAttemptModel, session: Session) -> dict[str, o
         "message": "Access authorized" if authorized else attempt.denial_reason,
         "command": None,
         "credential_id": None,
+        "origin": attempt.origin,
     }
 
 

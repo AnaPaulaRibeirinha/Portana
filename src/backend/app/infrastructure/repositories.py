@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from sqlalchemy import desc, select
@@ -13,7 +14,9 @@ from app.application.ports import (
 from app.domain.access import (
     AccessAuthorization,
     AccessCredential,
+    AccessDecision,
     AccessDirection,
+    DenialReason,
     AccessLocation,
     AccessRule,
     AccessSubject,
@@ -195,6 +198,11 @@ class SqlAlchemyAuthorizationContextRepository(AuthorizationContextRepository):
         port.relay_active = True
         port.relay_expires_at = occurred_at + timedelta(seconds=duration)
 
+    def consume_credential_credit(self, credential_id: str) -> None:
+        credential = self._session.get(CredentialModel, credential_id)
+        if credential is not None and credential.credits is not None and credential.credits > 0:
+            credential.credits -= 1
+
     def get_authorization_by_value(
         self,
         value: str,
@@ -230,16 +238,43 @@ class SqlAlchemyAccessAttemptRepository(AccessAttemptRepository):
         self._session = session
 
     def save(self, attempt: AccessAttempt) -> AccessAttempt:
+        user_name = attempt.user_name
+        if user_name is None and attempt.user_id != "unknown":
+            user = self._session.get(UserModel, attempt.user_id)
+            user_name = user.name if user is not None else None
         record = AccessAttemptModel(
             user_id=attempt.user_id,
             access_point=attempt.access_point,
             occurred_at=attempt.occurred_at,
             decision=attempt.decision.value,
             denial_reason=attempt.denial_reason.value,
+            user_name=user_name,
+            origin=attempt.origin,
+            direction=attempt.direction.value,
+            idempotency_key=attempt.idempotency_key,
         )
         self._session.add(record)
         self._session.commit()
-        return attempt
+        return replace(attempt, id=record.id, user_name=user_name)
+
+    def find_by_idempotency_key(self, key: str) -> AccessAttempt | None:
+        record = self._session.scalar(
+            select(AccessAttemptModel).where(AccessAttemptModel.idempotency_key == key)
+        )
+        if record is None:
+            return None
+        return AccessAttempt(
+            user_id=record.user_id,
+            access_point=record.access_point,
+            occurred_at=record.occurred_at,
+            decision=AccessDecision(record.decision),
+            denial_reason=DenialReason(record.denial_reason),
+            id=record.id,
+            user_name=record.user_name,
+            origin=record.origin or "validation",
+            direction=AccessDirection(record.direction or AccessDirection.BIDIRECTIONAL.value),
+            idempotency_key=record.idempotency_key,
+        )
 
     def list_recent(self, limit: int = 50) -> list[AccessAttemptModel]:
         statement = (

@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.domain.access import UserRole
 from app.infrastructure.database import get_db
 from app.infrastructure.repositories import SqlAlchemyUserRepository
 from app.infrastructure.security import create_access_token, verify_password
@@ -33,5 +34,10 @@ def _login(request: LoginRequest, session: Session) -> TokenResponse:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="E-mail ou senha inválidos",
             headers={"WWW-Authenticate": "Bearer"},
+        )
+    if user.role == UserRole.VISITANTE.value:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="O perfil de visitante não pode acessar o aplicativo",
         )
     return TokenResponse(access_token=create_access_token(user.id, user.role, settings))
