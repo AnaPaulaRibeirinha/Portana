@@ -8,3 +8,4 @@ src/backend/**/__pycache__/
 src/backend/.pytest_cache/
 src/backend/*.egg-info/
 backend/*.db
+_referencia-portana/

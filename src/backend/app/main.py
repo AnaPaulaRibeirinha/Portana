@@ -28,8 +28,6 @@ from app.config import get_settings
 from app.infrastructure.database import init_db
 
 settings = get_settings()
-
-
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     init_db()
@@ -41,8 +39,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+
 )
 app.include_router(router)
 app.include_router(auth_router)
