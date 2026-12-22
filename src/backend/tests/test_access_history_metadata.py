@@ -107,6 +107,18 @@ def test_simulation_is_marked_without_consuming_credits() -> None:
     engine.dispose()
 
 
+def test_simulation_request_accepts_idempotency_key() -> None:
+    from app.api.routes import AccessSimulationRequest
+
+    request = AccessSimulationRequest(
+        user_id="user-1",
+        access_point="port-1",
+        idempotency_key="simulation-1",
+    )
+
+    assert request.idempotency_key == "simulation-1"
+
+
 def test_repeated_validation_with_same_key_does_not_debit_twice() -> None:
     engine = create_database_engine("sqlite+pysqlite:///:memory:")
     init_db(engine)

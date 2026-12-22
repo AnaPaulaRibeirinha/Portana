@@ -40,8 +40,12 @@ class AccessService:
         access_point: str,
         at: datetime,
         direction: AccessDirection = AccessDirection.BIDIRECTIONAL,
+        idempotency_key: str | None = None,
     ) -> AccessAttempt:
         at = _utc_naive(at)
+        existing = self._find_existing(idempotency_key)
+        if existing is not None:
+            return existing
         subject = self._subjects.get_subject(user_id)
         decision = (
             AccessDecision.USER_INACTIVE
@@ -55,6 +59,7 @@ class AccessService:
             decision,
             origin="simulation",
             direction=direction,
+            idempotency_key=idempotency_key,
         )
 
     def authorize(self, request: AccessAuthorization) -> AccessAttempt:

@@ -17,6 +17,7 @@ class AccessSimulationRequest(BaseModel):
     access_point: str = Field(min_length=1)
     direction: AccessDirection = AccessDirection.BIDIRECTIONAL
     occurred_at: datetime | None = None
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 class AccessAuthorizationRequest(BaseModel):
@@ -61,6 +62,7 @@ def authorize_access_attempt(
         access_point=request.access_point,
         at=request.occurred_at or datetime.now(timezone.utc),
         direction=request.direction,
+        idempotency_key=request.idempotency_key,
     )
     return _attempt_response(attempt)
 
