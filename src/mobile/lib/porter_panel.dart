@@ -1,15 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'access_attempt_details.dart';
 import 'access_history.dart';
 import 'auth_service.dart';
 import 'demo_access_history.dart';
 import 'login_art.dart';
 
 class PorterPanel extends StatefulWidget {
-  const PorterPanel({super.key, required this.loadHistory, this.demo});
+  const PorterPanel({
+    super.key,
+    required this.loadHistory,
+    this.demo,
+    this.historyVersion = 0,
+  });
 
   final Future<List<AccessAttempt>> Function() loadHistory;
   final DemoAccessHistory? demo;
+  final int historyVersion;
 
   @override
   State<PorterPanel> createState() => _PorterPanelState();
@@ -26,10 +33,17 @@ class _PorterPanelState extends State<PorterPanel> {
     _refresh();
   }
 
+  @override
+  void didUpdateWidget(PorterPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.historyVersion != widget.historyVersion) _refresh();
+  }
+
   Future<void> _refresh([
     DemoHistoryState state = DemoHistoryState.ready,
   ]) async {
     if (_loading) return;
+    final historyVersion = widget.historyVersion;
     setState(() {
       _loading = true;
       _error = null;
@@ -49,6 +63,7 @@ class _PorterPanelState extends State<PorterPanel> {
         _loading = false;
       });
     }
+    if (historyVersion != widget.historyVersion) _refresh();
   }
 
   @override
@@ -242,7 +257,7 @@ class _PorterPanelState extends State<PorterPanel> {
                           children: [
                             _AccessStatus(allowed: attempt.allowed),
                             Text(
-                              _timestamp(attempt.occurredAt),
+                              accessTimestamp(attempt.occurredAt),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: PortanaColors.muted,
@@ -280,41 +295,7 @@ class _PorterPanelState extends State<PorterPanel> {
             children: [
               Text('Detalhe da tentativa', style: PortanaColors.display(27)),
               const SizedBox(height: 16),
-              PortanaNotice(
-                message: attempt.allowed
-                    ? 'Acesso permitido. A passagem atende às condições de acesso.'
-                    : 'Acesso recusado. ${_reasonLabel(attempt.denialReason)}',
-                allowed: attempt.allowed,
-              ),
-              const SizedBox(height: 16),
-              for (final (label, value) in [
-                if (attempt.personName case final name?) ('Pessoa', name),
-                if (attempt.hasKnownUser) ('ID do usuário', attempt.userId),
-                ('Ponto de acesso', attempt.accessPoint),
-                (
-                  'Data e hora',
-                  _timestamp(attempt.occurredAt, useToday: false),
-                ),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: PortanaColors.muted,
-                        ),
-                      ),
-                      Text(
-                        value,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
+              AccessAttemptDetails(attempt: attempt),
               OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text('Fechar'),
@@ -351,28 +332,3 @@ class _AccessStatus extends StatelessWidget {
     ),
   );
 }
-
-String _timestamp(DateTime timestamp, {bool useToday = true}) {
-  String two(int part) => part.toString().padLeft(2, '0');
-  final date = useToday && DateUtils.isSameDay(timestamp, DateTime.now())
-      ? 'Hoje'
-      : '${two(timestamp.day)}/${two(timestamp.month)}/${timestamp.year}';
-  return '$date · ${two(timestamp.hour)}:${two(timestamp.minute)}';
-}
-
-String _reasonLabel(String reason) => switch (reason) {
-  'credential_not_registered' => 'Credencial não cadastrada.',
-  'credential_expired' => 'Credencial expirada.',
-  'credential_no_credits' => 'Credencial sem créditos.',
-  'user_inactive' => 'Usuário inativo.',
-  'user_without_local' => 'Usuário sem local autorizado.',
-  'max_capacity' => 'Capacidade máxima atingida.',
-  'anti_passback' => 'Sequência de entrada e saída inválida.',
-  'no_active_visit' => 'Sem visita ativa.',
-  'local_outside_visit' => 'Local fora da visita autorizada.',
-  'access_point_not_allowed' => 'Ponto de acesso não permitido.',
-  'outside_schedule' => 'Fora do horário permitido.',
-  'fake_plate' => 'Placa sinalizada como falsa.',
-  'device_without_port' => 'Dispositivo sem porta associada.',
-  _ => 'Motivo não informado.',
-};

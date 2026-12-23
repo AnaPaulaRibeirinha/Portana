@@ -3,6 +3,24 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+class AccessSimulationRequest {
+  const AccessSimulationRequest({
+    required this.userId,
+    required this.accessPoint,
+    this.occurredAt,
+  });
+
+  final String userId;
+  final String accessPoint;
+  final DateTime? occurredAt;
+}
+
+class AccessSimulationException implements Exception {
+  const AccessSimulationException(this.message);
+
+  final String message;
+}
+
 class AccessAttempt {
   const AccessAttempt({
     required this.userId,
@@ -56,6 +74,54 @@ class AccessHistoryApi {
 
   final String _apiUrl;
   final http.Client _client;
+
+  Future<AccessAttempt> simulate(
+    String accessToken,
+    AccessSimulationRequest request,
+  ) async {
+    const failed = AccessSimulationException(
+      'Não foi possível simular o acesso. Confira os dados e tente novamente.',
+    );
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('$_apiUrl/access-attempts/simulate'),
+            headers: {
+              'Authorization': 'Bearer $accessToken',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'user_id': request.userId,
+              'access_point': request.accessPoint,
+              if (request.occurredAt case final at?)
+                'occurred_at': at.toIso8601String(),
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) {
+        throw const AccessSimulationException(
+          'Sua sessão expirou. Saia e entre novamente.',
+        );
+      }
+      if (response.statusCode == 403) {
+        throw const AccessSimulationException(
+          'Seu perfil não tem permissão para simular acesso.',
+        );
+      }
+      if (response.statusCode != 201) throw failed;
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      if (data is! Map<String, dynamic>) throw failed;
+      return AccessAttempt.fromJson(data);
+    } on TimeoutException {
+      throw const AccessSimulationException(
+        'O Portana demorou para responder. Confira o histórico antes de simular novamente.',
+      );
+    } on http.ClientException {
+      throw failed;
+    } on FormatException {
+      throw failed;
+    }
+  }
 
   Future<List<AccessAttempt>> fetch(String accessToken) async {
     const failed = AccessHistoryException(

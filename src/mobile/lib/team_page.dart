@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'access_actions_page.dart';
+import 'access_history.dart';
+import 'access_simulation_page.dart';
 import 'auth_service.dart';
 import 'login_art.dart';
 import 'session_page.dart';
@@ -21,12 +24,16 @@ class TeamPage extends StatefulWidget {
     super.key,
     required this.session,
     required this.onSignOut,
-    this.panel,
+    required this.simulate,
+    this.simulationExamples = const [],
+    this.panelBuilder,
   });
 
   final AuthSession session;
   final VoidCallback onSignOut;
-  final Widget? panel;
+  final Future<AccessAttempt> Function(AccessSimulationRequest) simulate;
+  final List<AccessSimulationRequest> simulationExamples;
+  final Widget Function(int historyVersion)? panelBuilder;
 
   @override
   State<TeamPage> createState() => _TeamPageState();
@@ -35,6 +42,7 @@ class TeamPage extends StatefulWidget {
 class _TeamPageState extends State<TeamPage> {
   final _navigator = GlobalKey<NavigatorState>();
   var _selected = _TeamTab.panel;
+  var _historyVersion = 0;
 
   void _select(_TeamTab tab) {
     if (_selected == tab) return;
@@ -44,8 +52,44 @@ class _TeamPageState extends State<TeamPage> {
   MaterialPage<void> _route(_TeamTab tab, Widget child) => MaterialPage<void>(
     key: ValueKey(tab),
     name: '${widget.session.role.route}${tab.path}',
-    child: ColoredBox(color: PortanaColors.paper, child: child),
+    child: Material(color: PortanaColors.paper, child: child),
   );
+
+  String get _simulationPath => '${widget.session.role.route}/acessos/simular';
+
+  MaterialPageRoute<void> _simulationRoute() => MaterialPageRoute<void>(
+    settings: RouteSettings(name: _simulationPath),
+    builder: (_) => Material(
+      color: PortanaColors.paper,
+      child: AccessSimulationPage(
+        examples: widget.simulationExamples,
+        simulate: (request) async {
+          final result = await widget.simulate(request);
+          if (mounted) setState(() => _historyVersion++);
+          return result;
+        },
+        onResult: _showSimulationResult,
+      ),
+    ),
+  );
+
+  void _showSimulationResult(AccessAttempt result) {
+    final navigator = _navigator.currentState!;
+    navigator.pushReplacement<void, void>(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: '$_simulationPath/resultado'),
+        builder: (_) => Material(
+          color: PortanaColors.paper,
+          child: AccessSimulationResultPage(
+            attempt: result,
+            onSimulateAgain: () =>
+                navigator.pushReplacement<void, void>(_simulationRoute()),
+            onPanel: () => _select(_TeamTab.panel),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,13 +133,17 @@ class _TeamPageState extends State<TeamPage> {
                       pages: [
                         _route(
                           _TeamTab.panel,
-                          widget.panel ??
+                          widget.panelBuilder?.call(_historyVersion) ??
                               _TeamTabContent(title: role.startTitle),
                         ),
                         if (_selected == _TeamTab.access)
                           _route(
                             _TeamTab.access,
-                            const _TeamTabContent(title: 'Acessos'),
+                            AccessActionsPage(
+                              isAdmin: role == UserRole.admin,
+                              onSimulate: () => _navigator.currentState!
+                                  .push<void>(_simulationRoute()),
+                            ),
                           ),
                         if (_selected == _TeamTab.account)
                           _route(

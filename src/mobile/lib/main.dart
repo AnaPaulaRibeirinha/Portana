@@ -50,6 +50,8 @@ class PortanaApp extends StatelessWidget {
       LoginPage(auth: auth, demo: demo, onSignedIn: _openSession);
 
   void _openSession(BuildContext context, AuthSession session) {
+    final token = session.accessToken;
+    final demoHistory = token == null ? DemoAccessHistory() : null;
     Navigator.of(context).pushReplacement<void, void>(
       MaterialPageRoute<void>(
         settings: RouteSettings(name: session.role.route),
@@ -70,23 +72,24 @@ class PortanaApp extends StatelessWidget {
           return TeamPage(
             session: session,
             onSignOut: signOut,
-            panel: session.role == UserRole.porter
-                ? _porterPanel(session)
+            simulate: token == null
+                ? demoHistory!.simulate
+                : (request) => history.simulate(token, request),
+            simulationExamples: session.isDemo
+                ? DemoAccessHistory.simulationExamples
+                : const [],
+            panelBuilder: session.role == UserRole.porter
+                ? (version) => PorterPanel(
+                    historyVersion: version,
+                    demo: demoHistory,
+                    loadHistory: token == null
+                        ? demoHistory!.fetch
+                        : () => history.fetch(token),
+                  )
                 : null,
           );
         },
       ),
-    );
-  }
-
-  Widget _porterPanel(AuthSession session) {
-    final token = session.accessToken;
-    const demoHistory = DemoAccessHistory();
-    return PorterPanel(
-      demo: token == null ? demoHistory : null,
-      loadHistory: token == null
-          ? demoHistory.fetch
-          : () => history.fetch(token),
     );
   }
 
